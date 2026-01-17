@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BeninBooks | Librairie à 500F</title>
+
+<meta name="description" content="BeninBooks - Librairie en ligne au Bénin. Livres numériques à 500 FCFA. Commande via WhatsApp.">
+<meta name="keywords" content="livres bénin, ebooks bénin, librairie en ligne">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+body { font-family: 'Poppins', sans-serif; }
+.modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:1000; align-items:center; justify-content:center; }
+.modal.active { display:flex; }
+</style>
+</head>
+
+<body class="bg-gray-50 text-gray-800">
+
+<header class="bg-white shadow sticky top-0 z-50">
+<nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+<div class="text-2xl font-bold text-blue-900">BeninBooks</div>
+
+<div class="flex space-x-4">
+<button onclick="openAdmin()" class="text-gray-500 hover:text-blue-900">
+<i class="fas fa-lock"></i> Admin
+</button>
+
+<button onclick="toggleModal('cartModal')" class="relative bg-blue-900 p-3 rounded-full text-white">
+<i class="fas fa-shopping-cart"></i>
+<span id="cart-count" class="absolute -top-1 -right-1 bg-green-500 text-xs px-2 rounded-full">0</span>
+</button>
+</div>
+</nav>
+</header>
+
+<section class="bg-blue-900 text-white text-center py-12">
+<h1 class="text-4xl font-bold">Tous les livres à <span class="text-green-400">500 FCFA</span></h1>
+<p class="italic text-blue-100">La connaissance accessible à tous</p>
+</section>
+
+<main class="container mx-auto px-6 py-12">
+<div id="book-grid" class="grid grid-cols-2 md:grid-cols-4 gap-6"></div>
+</main>
+
+<!-- ADMIN -->
+<div id="adminModal" class="modal">
+<div class="bg-white w-full max-w-md rounded-xl shadow-xl">
+<div class="p-4 border-b flex justify-between">
+<h2 class="font-bold text-blue-900">Ajouter un livre</h2>
+<button onclick="toggleModal('adminModal')">✖</button>
+</div>
+
+<form id="addBookForm" class="p-4 space-y-3">
+<input id="newBookTitle" required placeholder="Nom du livre" class="w-full border p-2 rounded">
+<input id="newBookImage" required placeholder="Lien image (URL)" class="w-full border p-2 rounded">
+<button class="w-full bg-blue-900 text-white py-3 rounded font-bold">Publier</button>
+</form>
+</div>
+</div>
+
+<!-- PANIER -->
+<div id="cartModal" class="modal">
+<div class="bg-white w-full max-w-md rounded-xl shadow-xl">
+<div class="p-4 border-b flex justify-between">
+<h2 class="font-bold">Panier</h2>
+<button onclick="toggleModal('cartModal')">✖</button>
+</div>
+
+<div id="cart-items" class="p-4 space-y-2"></div>
+
+<div class="p-4 border-t">
+<p class="font-bold">Total : <span id="total-price">0 FCFA</span></p>
+<button onclick="checkout()" class="w-full bg-green-500 text-white py-3 rounded mt-3">
+<i class="fab fa-whatsapp"></i> Commander
+</button>
+</div>
+</div>
+</div>
+
+<!-- WhatsApp flottant -->
+<a href="https://wa.me/22991051113" target="_blank"
+class="fixed bottom-5 right-5 bg-green-500 w-14 h-14 rounded-full flex items-center justify-center text-white text-2xl shadow-xl">
+<i class="fab fa-whatsapp"></i>
+</a>
+
+<script>
+const whatsappNumber = "22991051113";
+const adminPassword = "beninbooks123"; // 🔐 CHANGE CE MOT DE PASSE
+
+let books = JSON.parse(localStorage.getItem("books")) || [
+{ title:"Développement Personnel", image:"https://images.unsplash.com/photo-1544640808-32ca72ac7f67?w=400", price:500 }
+];
+
+let cart = [];
+
+function renderBooks(){
+document.getElementById("book-grid").innerHTML = books.map((b,i)=>`
+<div class="bg-white rounded shadow">
+<img src="${b.image}" class="h-40 w-full object-cover">
+<div class="p-3 text-center">
+<h3 class="font-bold text-sm">${b.title}</h3>
+<p class="text-blue-900 font-black">500 FCFA</p>
+<div class="flex gap-2 mt-2">
+<button onclick="addToCart(${i})" class="flex-1 bg-gray-100 py-1 rounded">Ajouter</button>
+<button onclick="deleteBook(${i})" class="text-red-500"><i class="fas fa-trash"></i></button>
+</div>
+</div>
+</div>
+`).join("");
+}
+
+function openAdmin(){
+const pass = prompt("Mot de passe admin :");
+if(pass === adminPassword){
+toggleModal("adminModal");
+}else{
+alert("Accès refusé");
+}
+}
+
+addBookForm.onsubmit = e =>{
+e.preventDefault();
+books.unshift({
+title:newBookTitle.value,
+image:newBookImage.value,
+price:500
+});
+localStorage.setItem("books", JSON.stringify(books));
+renderBooks();
+toggleModal("adminModal");
+e.target.reset();
+};
+
+function deleteBook(i){
+if(confirm("Supprimer ce livre ?")){
+books.splice(i,1);
+localStorage.setItem("books", JSON.stringify(books));
+renderBooks();
+}
+}
+
+function addToCart(i){
+cart.push(books[i]);
+updateCart();
+}
+
+function updateCart(){
+document.getElementById("cart-count").innerText = cart.length;
+document.getElementById("cart-items").innerHTML = cart.map((b,i)=>`
+<div class="flex justify-between">
+<span>${b.title}</span>
+<button onclick="cart.splice(${i},1);updateCart()">🗑️</button>
+</div>
+`).join("");
+document.getElementById("total-price").innerText = cart.length*500+" FCFA";
+}
+
+function checkout(){
+if(!cart.length) return alert("Panier vide");
+let msg="📚 Commande BeninBooks\n\n";
+cart.forEach(b=>msg+="- "+b.title+"\n");
+msg+="\n💰 Total : "+cart.length*500+" FCFA";
+window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`);
+}
+
+function toggleModal(id){
+document.getElementById(id).classList.toggle("active");
+}
+
+renderBooks();
+</script>
+
+</body>
+</html>
